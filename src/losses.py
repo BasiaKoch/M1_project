@@ -73,3 +73,38 @@ def create_triplets(embeddings, labels, num_triplets=None):
     # Implementation for generating triplets
     # This is a placeholder - full implementation depends on strategy
     pass
+
+# src/losses.py
+# src/losses.py
+
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class TripletLoss(nn.Module):
+    """
+    Implements triplet loss:
+
+    l(a,p,n) = max(0, d(a,p) - d(a,n) + alpha)
+
+    where d is the Euclidean distance.
+    """
+
+    def __init__(self, alpha=1.0):
+        super().__init__()
+        self.alpha = alpha
+
+    def forward(self, anchor, positive, negative):
+        """
+        anchor, positive, negative: [batch_size, embedding_dim]
+        """
+        # d(a,p)
+        d_ap = F.pairwise_distance(anchor, positive)
+
+        # d(a,n)
+        d_an = F.pairwise_distance(anchor, negative)
+
+        # max(0, d(a,p) - d(a,n) + alpha)
+        losses = torch.relu(d_ap - d_an + self.alpha)
+
+        return losses.mean()
