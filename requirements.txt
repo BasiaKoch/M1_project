@@ -24,5 +24,8 @@ notebook>=7.0.0
 # Progress bars
 tqdm>=4.65.0
 
+# Hyperparameter optimization
+optuna>=3.0.0
+
 # For reproducibility
 # Specify exact versions after finalizing the environment

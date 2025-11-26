@@ -17,7 +17,7 @@ class FullyConnectedNN(nn.Module):
     and activation functions for hyperparameter tuning.
     """
 
-    def __init__(self, input_size, hidden_sizes, output_size, dropout_rate=0.0):
+    def __init__(self, input_size, hidden_sizes, output_size, dropout_rate=0.0, use_batchnorm=True):
         """
         Initialize the fully connected neural network.
 
@@ -26,6 +26,7 @@ class FullyConnectedNN(nn.Module):
             hidden_sizes (list): List of hidden layer sizes
             output_size (int): Number of output classes
             dropout_rate (float): Dropout probability (default: 0.0)
+            use_batchnorm (bool): Whether to use batch normalization (default: True)
         """
         super(FullyConnectedNN, self).__init__()
 
@@ -34,6 +35,9 @@ class FullyConnectedNN(nn.Module):
 
         for hidden_size in hidden_sizes:
             layers.append(nn.Linear(prev_size, hidden_size))
+            # Add BatchNorm after Linear, before activation (following MNIST notebook pattern)
+            if use_batchnorm:
+                layers.append(nn.BatchNorm1d(hidden_size))
             layers.append(nn.ReLU())
             if dropout_rate > 0:
                 layers.append(nn.Dropout(dropout_rate))
