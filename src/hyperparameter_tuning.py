@@ -47,9 +47,9 @@ def build_model_from_trial(trial, input_size=784, output_size=10):
     # Keep it simple like lectures - they didn't use dropout and got 97%
     dropout_rate = trial.suggest_float('dropout_rate', 0.0, 0.3)
 
-    # Hyperparameter 4: Use BatchNormalization (True/False)
-    # Extra regularization beyond lecture setup
-    use_batchnorm = trial.suggest_categorical('use_batchnorm', [True, False])
+    # Batch Normalization: ALWAYS ENABLED (not tuned)
+    # Helps stabilize training and improve convergence
+    use_batchnorm = True
 
     # Create hidden sizes list based on number of layers
     hidden_sizes = [hidden_size] * num_layers
@@ -84,15 +84,20 @@ def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=Fa
     # Build model with trial hyperparameters
     model = build_model_from_trial(trial).to(device)
 
-    # Hyperparameter 5: Learning rate (0.0001 to 0.001)
-    # Lecture MNIST1 used Adam with default lr and got 97.88%
-    # Default Adam lr is 0.001, so search around that
+    # Hyperparameter 4: Learning rate
     learning_rate = trial.suggest_float('learning_rate', 1e-4, 1e-3, log=True)
 
-    # Always use Adam optimizer
-    # Lecture MNIST1: Adam got 97.88%, SGD only got 93.99%
-    # Adam is clearly superior for this task
-    optimizer = optim.Adam(model.parameters(), lr=learning_rate)
+    # Hyperparameter 5: Optimizer type
+    optimizer_name = trial.suggest_categorical('optimizer', ['Adam', 'SGD', 'RMSprop'])
+
+    # Create optimizer based on trial selection
+    if optimizer_name == 'Adam':
+        optimizer = optim.Adam(model.parameters(), lr=learning_rate)
+    elif optimizer_name == 'SGD':
+        momentum = trial.suggest_float('momentum', 0.0, 0.95)
+        optimizer = optim.SGD(model.parameters(), lr=learning_rate, momentum=momentum)
+    else:  # RMSprop
+        optimizer = optim.RMSprop(model.parameters(), lr=learning_rate)
 
     # Loss function
     criterion = nn.CrossEntropyLoss()
