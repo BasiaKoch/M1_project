@@ -3,24 +3,27 @@ Training Utilities
 
 Functions for training neural networks with various configurations.
 """
+# src/training.py
 
 import torch
 import numpy as np
-from tqdm import tqdm
+import random
 
-
-def set_seed(seed=42):
+def set_seed(seed: int = 42) -> None:
     """
-    Set random seeds for reproducibility.
-
-    Args:
-        seed (int): Random seed value
+    Set random seeds and deterministic flags for full reproducibility.
     """
+    random.seed(seed)
+    np.random.seed(seed)
     torch.manual_seed(seed)
     torch.cuda.manual_seed_all(seed)
-    np.random.seed(seed)
+
+    # Enforce deterministic behaviour in PyTorch
+    torch.use_deterministic_algorithms(True)
+
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
+
 
 
 def train_epoch(model, train_loader, criterion, optimizer, device):
@@ -35,10 +38,12 @@ def train_epoch(model, train_loader, criterion, optimizer, device):
         device: Device to train on (cpu or cuda)
 
     Returns:
-        float: Average training loss for the epoch
+        tuple: (average training loss, training accuracy)
     """
     model.train()
     total_loss = 0.0
+    correct = 0
+    total = 0
 
     for batch_idx, (data, target) in enumerate(train_loader):
         data, target = data.to(device), target.to(device)
@@ -51,7 +56,15 @@ def train_epoch(model, train_loader, criterion, optimizer, device):
 
         total_loss += loss.item()
 
-    return total_loss / len(train_loader)
+        # Calculate training accuracy
+        _, predicted = output.max(1)
+        total += target.size(0)
+        correct += predicted.eq(target).sum().item()
+
+    avg_loss = total_loss / len(train_loader)
+    accuracy = 100.0 * correct / total
+
+    return avg_loss, accuracy
 
 
 def validate(model, val_loader, criterion, device):
@@ -90,9 +103,9 @@ def validate(model, val_loader, criterion, device):
 
 
 def train_model(model, train_loader, val_loader, criterion, optimizer,
-                num_epochs, device, scheduler=None):
+                num_epochs, device, scheduler=None, save_best_path=None):
     """
-    Train the model for multiple epochs.
+    Train the model for multiple epochs with ModelCheckpoint-like functionality.
 
     Args:
         model (nn.Module): Neural network model
@@ -103,21 +116,27 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
         num_epochs (int): Number of training epochs
         device: Device to train on
         scheduler: Learning rate scheduler (optional)
+        save_best_path (str, optional): Path to save best model (like ModelCheckpoint)
 
     Returns:
         dict: Training history with losses and accuracies
     """
     history = {
         'train_loss': [],
+        'train_accuracy': [],
         'val_loss': [],
         'val_accuracy': []
     }
 
+    best_val_accuracy = 0.0
+
     for epoch in range(num_epochs):
-        train_loss = train_epoch(model, train_loader, criterion, optimizer, device)
+        # Train for one epoch (now returns both loss and accuracy)
+        train_loss, train_accuracy = train_epoch(model, train_loader, criterion, optimizer, device)
         val_loss, val_accuracy = validate(model, val_loader, criterion, device)
 
         history['train_loss'].append(train_loss)
+        history['train_accuracy'].append(train_accuracy)
         history['val_loss'].append(val_loss)
         history['val_accuracy'].append(val_accuracy)
 
@@ -126,7 +145,20 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
 
         print(f"Epoch {epoch+1}/{num_epochs} - "
               f"Train Loss: {train_loss:.4f}, "
+              f"Train Acc: {train_accuracy:.2f}%, "
               f"Val Loss: {val_loss:.4f}, "
               f"Val Acc: {val_accuracy:.2f}%")
+
+        # Save best model (like Keras ModelCheckpoint)
+        if save_best_path and val_accuracy > best_val_accuracy:
+            best_val_accuracy = val_accuracy
+            torch.save({
+                'epoch': epoch + 1,
+                'model_state_dict': model.state_dict(),
+                'optimizer_state_dict': optimizer.state_dict(),
+                'val_accuracy': val_accuracy,
+                'val_loss': val_loss,
+            }, save_best_path)
+            print(f"  → Best model saved! (Val Acc: {val_accuracy:.2f}%)")
 
     return history

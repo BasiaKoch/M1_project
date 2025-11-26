@@ -175,11 +175,12 @@ def run_hyperparameter_tuning(n_trials=20, num_epochs=10, batch_size=128):
     Xtr_norm, mean, std = normalize_images(Xtr)
     Xtest_norm, _, _ = normalize_images(Xtest, mean, std)
 
-    # Create data loaders
+    # Create data loaders with seed for reproducibility
     train_loader, val_loader = create_data_loaders(
         Xtr_norm, ytr, Xtest_norm, ytest,
         batch_size=batch_size,
-        shuffle=True
+        shuffle=True,
+        seed=42
     )
 
     print(f"Training samples: {len(Xtr)}")

@@ -28,11 +28,13 @@ def plot_training_history(history, save_path=None):
     axes[0].legend()
     axes[0].grid(True)
 
-    # Plot accuracy
+    # Plot accuracy (both train and val if available)
+    if 'train_accuracy' in history:
+        axes[1].plot(history['train_accuracy'], label='Train Accuracy', alpha=0.7)
     axes[1].plot(history['val_accuracy'], label='Val Accuracy')
     axes[1].set_xlabel('Epoch')
     axes[1].set_ylabel('Accuracy (%)')
-    axes[1].set_title('Validation Accuracy')
+    axes[1].set_title('Training and Validation Accuracy')
     axes[1].legend()
     axes[1].grid(True)
 

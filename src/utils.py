@@ -51,20 +51,24 @@ def normalize_images(images, mean=None, std=None):
     return normalized, mean, std
 
 
-def create_data_loaders(X_train, y_train, X_test, y_test, batch_size=64, shuffle=True):
+# e.g. src/utils.py (or wherever you keep it)
+
+import torch
+from torch.utils.data import TensorDataset, DataLoader
+
+def create_data_loaders(
+    X_train,
+    y_train,
+    X_test,
+    y_test,
+    batch_size: int = 64,
+    shuffle: bool = True,
+    seed: int | None = None,
+):
     """
     Create PyTorch DataLoaders from numpy arrays.
 
-    Args:
-        X_train (numpy.ndarray): Training images
-        y_train (numpy.ndarray): Training labels
-        X_test (numpy.ndarray): Test images
-        y_test (numpy.ndarray): Test labels
-        batch_size (int): Batch size for DataLoader
-        shuffle (bool): Whether to shuffle training data
-
-    Returns:
-        tuple: (train_loader, test_loader)
+    If seed is not None and shuffle=True, shuffling will be reproducible.
     """
     # Convert to tensors
     X_train_tensor = torch.FloatTensor(X_train)
@@ -72,15 +76,29 @@ def create_data_loaders(X_train, y_train, X_test, y_test, batch_size=64, shuffle
     X_test_tensor = torch.FloatTensor(X_test)
     y_test_tensor = torch.LongTensor(y_test)
 
-    # Create datasets
     train_dataset = TensorDataset(X_train_tensor, y_train_tensor)
     test_dataset = TensorDataset(X_test_tensor, y_test_tensor)
 
-    # Create data loaders
-    train_loader = DataLoader(train_dataset, batch_size=batch_size,
-                             shuffle=shuffle, num_workers=0)
-    test_loader = DataLoader(test_dataset, batch_size=batch_size,
-                            shuffle=False, num_workers=0)
+    if seed is not None and shuffle:
+        g = torch.Generator()
+        g.manual_seed(seed)
+    else:
+        g = None
+
+    train_loader = DataLoader(
+        train_dataset,
+        batch_size=batch_size,
+        shuffle=shuffle,
+        num_workers=0,
+        generator=g,
+    )
+
+    test_loader = DataLoader(
+        test_dataset,
+        batch_size=batch_size,
+        shuffle=False,
+        num_workers=0,
+    )
 
     return train_loader, test_loader
 
