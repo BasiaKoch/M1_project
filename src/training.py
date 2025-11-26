@@ -162,3 +162,39 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
             print(f"  → Best model saved! (Val Acc: {val_accuracy:.2f}%)")
 
     return history
+
+def evaluate_model(model, data_loader, device):
+    """
+    Evaluate a trained model on a given DataLoader.
+
+    Returns:
+        accuracy (float): accuracy in percent
+        all_labels (torch.Tensor): ground-truth labels
+        all_preds (torch.Tensor): predicted labels
+    """
+    model.eval()
+    correct = 0
+    total = 0
+
+    all_labels = []
+    all_preds = []
+
+    with torch.no_grad():
+        for data, target in data_loader:
+            data = data.to(device)
+            target = target.to(device)
+
+            outputs = model(data)
+            preds = outputs.argmax(dim=1)
+
+            correct += (preds == target).sum().item()
+            total += target.size(0)
+
+            all_labels.append(target.cpu())
+            all_preds.append(preds.cpu())
+
+    accuracy = 100.0 * correct / total
+    all_labels = torch.cat(all_labels)
+    all_preds = torch.cat(all_preds)
+
+    return accuracy, all_labels, all_preds
