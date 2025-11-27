@@ -107,20 +107,6 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
                 early_stopping_patience=5, use_early_stopping=True):
     """
     Train the model for multiple epochs with early stopping and model checkpointing.
-
-    Args:
-        model (nn.Module): Neural network model
-        train_loader (DataLoader): Training data loader
-        val_loader (DataLoader): Validation data loader
-        criterion: Loss function
-        optimizer: Optimizer
-        num_epochs (int): Number of training epochs
-        device: Device to train on
-        scheduler: Learning rate scheduler (optional)
-        save_best_path (str, optional): Path to save best model (like ModelCheckpoint)
-        early_stopping_patience (int): Epochs to wait before early stopping (default: 5)
-        use_early_stopping (bool): Whether to use early stopping (default: True)
-
     Returns:
         dict: Training history with losses and accuracies
     """
@@ -170,7 +156,8 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
                     'model_state_dict': model.state_dict(),
                     'optimizer_state_dict': optimizer.state_dict(),
                     'val_accuracy': val_accuracy,
-                    'val_loss': val_loss,
+                    'val_loss': 
+                    ,
                 }, save_best_path)
                 print(f"  → Best model saved! (Val Acc: {val_accuracy:.2f}%)")
         else:

@@ -24,18 +24,14 @@ def build_model_from_trial(trial, input_size=784, output_size=10):
       model: Configured neural network model
     """
     # Hyperparameter 1: Number of hidden layers (1-3)
-    # Focused range for better performance
     num_layers = trial.suggest_int('num_layers', 1, 3)
 
-    # Hyperparameter 2: Hidden layer size (128-256)
-    # Balanced capacity for digit classification
+    # Hyperparameter 2: Hidden layer size (128-512)
     hidden_size = trial.suggest_int('hidden_size', 128, 512)
 
-    # Hyperparameter 3: Dropout rate (0.0-0.3)
-    # Regularization to prevent overfitting
+    # Hyperparameter 3: Dropout rate (0.0-0.5)
     dropout_rate = trial.suggest_float('dropout_rate', 0.0, 0.5)
 
-    # Batch Normalization: ALWAYS ENABLED (not tuned)
     # Helps stabilize training and improve convergence
     use_batchnorm = True
 
@@ -57,7 +53,6 @@ def build_model_from_trial(trial, input_size=784, output_size=10):
 def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=False):
     """
     Optuna objective function to optimize.
-
     Args:
         trial: Optuna trial object
         train_loader: DataLoader for training data
@@ -85,7 +80,6 @@ def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=Fa
     # Loss function
     criterion = nn.CrossEntropyLoss()
 
-    # Train the model with custom loop to avoid printing
     model.train()
     history = {
         'train_loss': [],
