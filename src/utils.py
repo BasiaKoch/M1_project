@@ -18,15 +18,15 @@ def load_handwritten_dataset(train_path, test_path):
         test_path (str): Path to test dataset .npz file
 
     Returns:
-        tuple: (Xtr, ytr, Xtest, ytest) as numpy arrays
+        tuple: (X_train, y_train, X_test, y_test) as numpy arrays
     """
-    dtr = np.load(train_path)
-    Xtr, ytr = dtr['images'], dtr['label']
+    data_train = np.load(train_path)
+    X_train, y_train = data_train['images'], data_train['label']
 
-    dtest = np.load(test_path)
-    Xtest, ytest = dtest['images'], dtest['label']
+    data_test = np.load(test_path)
+    X_test, y_test = data_test['images'], data_test['label']
 
-    return Xtr, ytr, Xtest, ytest
+    return X_train, y_train, X_test, y_test
 
 
 def normalize_images(images, mean=None, std=None):
@@ -50,11 +50,6 @@ def normalize_images(images, mean=None, std=None):
 
     return normalized, mean, std
 
-
-# e.g. src/utils.py (or wherever you keep it)
-
-import torch
-from torch.utils.data import TensorDataset, DataLoader
 
 def create_data_loaders(
     X_train,

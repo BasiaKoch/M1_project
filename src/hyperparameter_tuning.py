@@ -20,32 +20,20 @@ from src.training import set_seed, train_model, validate
 
 def build_model_from_trial(trial, input_size=784, output_size=10):
     """
-    Build a model based on trial hyperparameters.
-
-    Simplified based on MNIST1 lecture notebook which achieved 97.88% with:
-    - 2 layers of 200 units each
-    - ReLU activation
-    - Adam optimizer
-
-    Args:
-        trial: Optuna trial object
-        input_size: Size of flattened input (default: 784 for 28x28 images)
-        output_size: Number of output classes (default: 10 for digits)
-
     Returns:
-        model: Configured neural network model
+      model: Configured neural network model
     """
-    # Hyperparameter 1: Number of hidden layers (1-2)
-    # Lecture MNIST1: 2 layers worked best (97.88%)
-    num_layers = trial.suggest_int('num_layers', 1, 2)
+    # Hyperparameter 1: Number of hidden layers (1-3)
+    # Focused range for better performance
+    num_layers = trial.suggest_int('num_layers', 1, 3)
 
     # Hyperparameter 2: Hidden layer size (128-256)
-    # Lecture MNIST1: 200 units achieved 97.88%, focus around that
-    hidden_size = trial.suggest_int('hidden_size', 128, 256)
+    # Balanced capacity for digit classification
+    hidden_size = trial.suggest_int('hidden_size', 128, 512)
 
     # Hyperparameter 3: Dropout rate (0.0-0.3)
-    # Keep it simple like lectures - they didn't use dropout and got 97%
-    dropout_rate = trial.suggest_float('dropout_rate', 0.0, 0.3)
+    # Regularization to prevent overfitting
+    dropout_rate = trial.suggest_float('dropout_rate', 0.0, 0.5)
 
     # Batch Normalization: ALWAYS ENABLED (not tuned)
     # Helps stabilize training and improve convergence
@@ -76,28 +64,23 @@ def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=Fa
         val_loader: DataLoader for validation data
         device: Device to train on (cpu or cuda)
         num_epochs: Number of epochs to train (default: 10)
-        verbose: Whether to print training progress (default: False)
-
     Returns:
         float: Validation accuracy to maximize
     """
-    # Build model with trial hyperparameters
-    model = build_model_from_trial(trial).to(device)
+    model = build_model_from_trial(trial).to(device) #building model from trial
+    learning_rate = trial.suggest_float('learning_rate', 1e-5, 1e-2, log=True) #
 
-    # Hyperparameter 4: Learning rate
-    learning_rate = trial.suggest_float('learning_rate', 1e-4, 1e-3, log=True)
+    # Hyperparameter 5: Weight decay (L2 regularization)
+    weight_decay = trial.suggest_float('weight_decay', 1e-6, 1e-3, log=True)
 
-    # Hyperparameter 5: Optimizer type
-    optimizer_name = trial.suggest_categorical('optimizer', ['Adam', 'SGD', 'RMSprop'])
+    # Hyperparameter 6: Optimizer type (removed SGD - Adam/RMSprop work better)
+    optimizer_name = trial.suggest_categorical('optimizer', ['Adam', 'RMSprop'])
 
     # Create optimizer based on trial selection
     if optimizer_name == 'Adam':
-        optimizer = optim.Adam(model.parameters(), lr=learning_rate)
-    elif optimizer_name == 'SGD':
-        momentum = trial.suggest_float('momentum', 0.0, 0.95)
-        optimizer = optim.SGD(model.parameters(), lr=learning_rate, momentum=momentum)
+        optimizer = optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     else:  # RMSprop
-        optimizer = optim.RMSprop(model.parameters(), lr=learning_rate)
+        optimizer = optim.RMSprop(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
 
     # Loss function
     criterion = nn.CrossEntropyLoss()
@@ -169,22 +152,22 @@ def run_hyperparameter_tuning(n_trials=20, num_epochs=10, batch_size=128):
     test_path = data_dir / 'handwritten-dataset-bk489-test.npz'
 
     print("Loading dataset...")
-    Xtr, ytr, Xtest, ytest = load_handwritten_dataset(train_path, test_path)
+    X_train, y_train, X_test, y_test = load_handwritten_dataset(train_path, test_path)
 
     # Normalize data
-    Xtr_norm, mean, std = normalize_images(Xtr)
-    Xtest_norm, _, _ = normalize_images(Xtest, mean, std)
+    X_train_norm, mean, std = normalize_images(X_train)
+    X_test_norm, _, _ = normalize_images(X_test, mean, std)
 
     # Create data loaders with seed for reproducibility
     train_loader, val_loader = create_data_loaders(
-        Xtr_norm, ytr, Xtest_norm, ytest,
+        X_train_norm, y_train, X_test_norm, y_test,
         batch_size=batch_size,
         shuffle=True,
         seed=42
     )
 
-    print(f"Training samples: {len(Xtr)}")
-    print(f"Test samples: {len(Xtest)}")
+    print(f"Training samples: {len(X_train)}")
+    print(f"Test samples: {len(X_test)}")
     print(f"\nStarting hyperparameter tuning with {n_trials} trials...")
     print("=" * 80)
 
@@ -232,12 +215,12 @@ def save_best_model(study, device, batch_size=128):
     train_path = data_dir / 'handwritten-dataset-bk489-train.npz'
     test_path = data_dir / 'handwritten-dataset-bk489-test.npz'
 
-    Xtr, ytr, Xtest, ytest = load_handwritten_dataset(train_path, test_path)
-    Xtr_norm, mean, std = normalize_images(Xtr)
-    Xtest_norm, _, _ = normalize_images(Xtest, mean, std)
+    X_train, y_train, X_test, y_test = load_handwritten_dataset(train_path, test_path)
+    X_train_norm, mean, std = normalize_images(X_train)
+    X_test_norm, _, _ = normalize_images(X_test, mean, std)
 
     train_loader, val_loader = create_data_loaders(
-        Xtr_norm, ytr, Xtest_norm, ytest,
+        X_train_norm, y_train, X_test_norm, y_test,
         batch_size=batch_size,
         shuffle=True
     )
@@ -249,7 +232,7 @@ def save_best_model(study, device, batch_size=128):
     num_layers = best_params['num_layers']
     hidden_size = best_params['hidden_size']
     dropout_rate = best_params['dropout_rate']
-    use_batchnorm = best_params['use_batchnorm']
+    use_batchnorm = True  # Always enabled (not tuned)
     learning_rate = best_params['learning_rate']
 
     hidden_sizes = [hidden_size] * num_layers

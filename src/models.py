@@ -17,7 +17,7 @@ class FullyConnectedNN(nn.Module):
     and activation functions for hyperparameter tuning.
     """
 
-    def __init__(self, input_size, hidden_sizes, output_size, dropout_rate=0.0, use_batchnorm=True):
+    def __init__(self, input_size, hidden_sizes, output_size, dropout_rate=0.3, use_batchnorm=True):
         """
         Initialize the fully connected neural network.
 

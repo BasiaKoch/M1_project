@@ -103,9 +103,10 @@ def validate(model, val_loader, criterion, device):
 
 
 def train_model(model, train_loader, val_loader, criterion, optimizer,
-                num_epochs, device, scheduler=None, save_best_path=None):
+                num_epochs, device, scheduler=None, save_best_path=None,
+                early_stopping_patience=5, use_early_stopping=True):
     """
-    Train the model for multiple epochs with ModelCheckpoint-like functionality.
+    Train the model for multiple epochs with early stopping and model checkpointing.
 
     Args:
         model (nn.Module): Neural network model
@@ -117,6 +118,8 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
         device: Device to train on
         scheduler: Learning rate scheduler (optional)
         save_best_path (str, optional): Path to save best model (like ModelCheckpoint)
+        early_stopping_patience (int): Epochs to wait before early stopping (default: 5)
+        use_early_stopping (bool): Whether to use early stopping (default: True)
 
     Returns:
         dict: Training history with losses and accuracies
@@ -129,6 +132,8 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
     }
 
     best_val_accuracy = 0.0
+    best_model_state = None
+    patience_counter = 0
 
     for epoch in range(num_epochs):
         # Train for one epoch (now returns both loss and accuracy)
@@ -140,8 +145,12 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
         history['val_loss'].append(val_loss)
         history['val_accuracy'].append(val_accuracy)
 
+        # Learning rate scheduling (ReduceLROnPlateau expects val metric)
         if scheduler is not None:
-            scheduler.step()
+            if isinstance(scheduler, torch.optim.lr_scheduler.ReduceLROnPlateau):
+                scheduler.step(val_accuracy)
+            else:
+                scheduler.step()
 
         print(f"Epoch {epoch+1}/{num_epochs} - "
               f"Train Loss: {train_loss:.4f}, "
@@ -149,17 +158,31 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
               f"Val Loss: {val_loss:.4f}, "
               f"Val Acc: {val_accuracy:.2f}%")
 
-        # Save best model (like Keras ModelCheckpoint)
-        if save_best_path and val_accuracy > best_val_accuracy:
+        # Save best model and track for early stopping
+        if val_accuracy > best_val_accuracy:
             best_val_accuracy = val_accuracy
-            torch.save({
-                'epoch': epoch + 1,
-                'model_state_dict': model.state_dict(),
-                'optimizer_state_dict': optimizer.state_dict(),
-                'val_accuracy': val_accuracy,
-                'val_loss': val_loss,
-            }, save_best_path)
-            print(f"  → Best model saved! (Val Acc: {val_accuracy:.2f}%)")
+            best_model_state = model.state_dict().copy()
+            patience_counter = 0
+
+            if save_best_path:
+                torch.save({
+                    'epoch': epoch + 1,
+                    'model_state_dict': model.state_dict(),
+                    'optimizer_state_dict': optimizer.state_dict(),
+                    'val_accuracy': val_accuracy,
+                    'val_loss': val_loss,
+                }, save_best_path)
+                print(f"  → Best model saved! (Val Acc: {val_accuracy:.2f}%)")
+        else:
+            patience_counter += 1
+            if use_early_stopping and patience_counter >= early_stopping_patience:
+                print(f"\n⚠ Early stopping triggered after {epoch+1} epochs")
+                print(f"  Best validation accuracy: {best_val_accuracy:.2f}%")
+                # Restore best model
+                if best_model_state is not None:
+                    model.load_state_dict(best_model_state)
+                    print(f"  Restored model to best state (epoch {epoch+1-patience_counter})")
+                break
 
     return history
 

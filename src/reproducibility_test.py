@@ -1,5 +1,3 @@
-# src/reproducibility_test.py
-
 import torch
 import numpy as np
 from copy import deepcopy
@@ -9,10 +7,7 @@ from src.models import FullyConnectedNN
 from src.training import train_model, set_seed
 
 
-def build_best_model(best_params, device):
-    """
-    Rebuild the best architecture from Optuna parameters.
-    """
+def build_best_model(best_params, device): #build model based on best hyperparameters
     num_layers = best_params["num_layers"]
     hidden_size = best_params["hidden_size"]
     dropout_rate = best_params["dropout_rate"]
@@ -54,29 +49,22 @@ def run_reproducibility_test(
       - predictions after training
     """
     criterion = torch.nn.CrossEntropyLoss()
-
-    # ------------------------------------------------------
-    # FIXED BATCH: use the same test batch for both runs
-    # ------------------------------------------------------
-    sample_batch, sample_labels = next(iter(test_loader))
+    sample_batch, sample_labels = next(iter(test_loader))   #grab one batch - reuse it in both runs 
     sample_batch = sample_batch.to(device)  # shape [B, 28, 28]
     sample_labels = sample_labels.to(device)
 
-    # FullyConnectedNN already flattens in forward(), so no manual view needed.
-
-    # ---------------- RUN 1 ----------------
     print("\n=== RUN 1 ===")
-    set_seed(123)
+    set_seed(123) #reset seed
 
-    model1, optimizer1 = build_best_model(best_params, device)
-    initial_weights_1 = deepcopy(model1.state_dict())
+    model1, optimizer1 = build_best_model(best_params, device) #build run 1 model + optimiser
+    initial_weights_1 = deepcopy(model1.state_dict()) #store initial weights
 
     # Before training
     model1.eval()
     with torch.no_grad():
         preds_before_1 = model1(sample_batch).argmax(dim=1)
 
-    # Train
+    # Train for num_epochs
     train_model(
         model1,
         train_loader,
@@ -91,13 +79,12 @@ def run_reproducibility_test(
     # After training
     model1.eval()
     with torch.no_grad():
-        preds_after_1 = model1(sample_batch).argmax(dim=1)
+        preds_after_1 = model1(sample_batch).argmax(dim=1) #store predictions after training
 
-    final_weights_1 = deepcopy(model1.state_dict())
+    final_weights_1 = deepcopy(model1.state_dict()) #store final weights
 
-    # ---------------- RUN 2 ----------------
     print("\n=== RUN 2 ===")
-    set_seed(123)
+    set_seed(123) #reset seed again to same value
 
     model2, optimizer2 = build_best_model(best_params, device)
     initial_weights_2 = deepcopy(model2.state_dict())
@@ -123,15 +110,15 @@ def run_reproducibility_test(
 
     final_weights_2 = deepcopy(model2.state_dict())
 
-    # ---------------- CHECKS ----------------
+
     print("\n=== REPRODUCIBILITY CHECK ===")
 
     initial_identical = all(
-        torch.equal(initial_weights_1[k], initial_weights_2[k])
+        torch.equal(initial_weights_1[k], initial_weights_2[k]) #check initial weights equality
         for k in initial_weights_1
     )
     final_identical = all(
-        torch.equal(final_weights_1[k], final_weights_2[k])
+        torch.equal(final_weights_1[k], final_weights_2[k]) #check final weights equality
         for k in final_weights_1
     )
 
