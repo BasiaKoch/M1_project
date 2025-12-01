@@ -156,8 +156,7 @@ def train_model(model, train_loader, val_loader, criterion, optimizer,
                     'model_state_dict': model.state_dict(),
                     'optimizer_state_dict': optimizer.state_dict(),
                     'val_accuracy': val_accuracy,
-                    'val_loss': 
-                    ,
+                    'val_loss': val_loss
                 }, save_best_path)
                 print(f"  → Best model saved! (Val Acc: {val_accuracy:.2f}%)")
         else:

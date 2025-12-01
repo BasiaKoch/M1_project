@@ -12,6 +12,7 @@ def build_best_model(best_params, device): #build model based on best hyperparam
     hidden_size = best_params["hidden_size"]
     dropout_rate = best_params["dropout_rate"]
     learning_rate = best_params["learning_rate"]
+    weight_decay = best_params.get("weight_decay", 0.0)  # Extract weight_decay
     optimizer_name = best_params["optimizer"]
     momentum = best_params.get("momentum", 0.0)
 
@@ -24,12 +25,13 @@ def build_best_model(best_params, device): #build model based on best hyperparam
         dropout_rate=dropout_rate,
     ).to(device)
 
+    # Create optimizer with weight_decay parameter
     if optimizer_name == "Adam":
-        optimizer = optim.Adam(model.parameters(), lr=learning_rate)
+        optimizer = optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     elif optimizer_name == "SGD":
-        optimizer = optim.SGD(model.parameters(), lr=learning_rate, momentum=momentum)
-    else:
-        optimizer = optim.RMSprop(model.parameters(), lr=learning_rate)
+        optimizer = optim.SGD(model.parameters(), lr=learning_rate, momentum=momentum, weight_decay=weight_decay)
+    else:  # RMSprop
+        optimizer = optim.RMSprop(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
 
     return model, optimizer
 

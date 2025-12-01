@@ -80,7 +80,6 @@ def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=Fa
     # Loss function
     criterion = nn.CrossEntropyLoss()
 
-    model.train()
     history = {
         'train_loss': [],
         'val_loss': [],
@@ -88,7 +87,8 @@ def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=Fa
     }
 
     for epoch in range(num_epochs):
-        # Training epoch
+        # Training epoch - ensure model is in train mode
+        model.train()
         total_loss = 0.0
         for batch_idx, (data, target) in enumerate(train_loader):
             data, target = data.to(device), target.to(device)
@@ -228,6 +228,8 @@ def save_best_model(study, device, batch_size=128):
     dropout_rate = best_params['dropout_rate']
     use_batchnorm = True  # Always enabled (not tuned)
     learning_rate = best_params['learning_rate']
+    weight_decay = best_params['weight_decay']
+    optimizer_name = best_params['optimizer']
 
     hidden_sizes = [hidden_size] * num_layers
     model = FullyConnectedNN(
@@ -238,8 +240,11 @@ def save_best_model(study, device, batch_size=128):
         use_batchnorm=use_batchnorm
     ).to(device)
 
-    # Always use Adam optimizer (best from lectures)
-    optimizer = optim.Adam(model.parameters(), lr=learning_rate)
+    # Use optimizer from best trial
+    if optimizer_name == 'Adam':
+        optimizer = optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+    else:  # RMSprop
+        optimizer = optim.RMSprop(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
 
     criterion = nn.CrossEntropyLoss()
 
