@@ -1,25 +1,9 @@
-"""
-General Utility Functions
-
-Helper functions for data loading, preprocessing, and general utilities.
-"""
-
 import numpy as np
 import torch
 from torch.utils.data import Dataset, DataLoader, TensorDataset
 
 
 def load_handwritten_dataset(train_path, test_path):
-    """
-    Load the handwritten digit dataset.
-
-    Args:
-        train_path (str): Path to training dataset .npz file
-        test_path (str): Path to test dataset .npz file
-
-    Returns:
-        tuple: (X_train, y_train, X_test, y_test) as numpy arrays
-    """
     data_train = np.load(train_path)
     X_train, y_train = data_train['images'], data_train['label']
 
@@ -30,17 +14,7 @@ def load_handwritten_dataset(train_path, test_path):
 
 
 def normalize_images(images, mean=None, std=None):
-    """
-    Normalize images to zero mean and unit variance.
-
-    Args:
-        images (numpy.ndarray): Input images
-        mean (float, optional): Mean for normalization
-        std (float, optional): Standard deviation for normalization
-
-    Returns:
-        tuple: (normalized_images, mean, std)
-    """
+   
     if mean is None:
         mean = images.mean()
     if std is None:
@@ -60,11 +34,7 @@ def create_data_loaders(
     shuffle: bool = True,
     seed: int | None = None,
 ):
-    """
-    Create PyTorch DataLoaders from numpy arrays.
-
-    If seed is not None and shuffle=True, shuffling will be reproducible.
-    """
+   
     # Convert to tensors
     X_train_tensor = torch.FloatTensor(X_train)
     y_train_tensor = torch.LongTensor(y_train)
@@ -99,16 +69,7 @@ def create_data_loaders(
 
 
 def save_model(model, path, optimizer=None, epoch=None, metadata=None):
-    """
-    Save model weights and training state.
-
-    Args:
-        model (nn.Module): Model to save
-        path (str): Path to save the model
-        optimizer: Optimizer state (optional)
-        epoch (int): Current epoch (optional)
-        metadata (dict): Additional metadata to save (optional)
-    """
+   
     save_dict = {
         'model_state_dict': model.state_dict(),
     }
@@ -127,18 +88,6 @@ def save_model(model, path, optimizer=None, epoch=None, metadata=None):
 
 
 def load_model(model, path, optimizer=None, device='cpu'):
-    """
-    Load model weights and training state.
-
-    Args:
-        model (nn.Module): Model instance to load weights into
-        path (str): Path to saved model
-        optimizer: Optimizer to load state into (optional)
-        device: Device to load model to
-
-    Returns:
-        dict: Loaded checkpoint dictionary
-    """
     checkpoint = torch.load(path, map_location=device)
     model.load_state_dict(checkpoint['model_state_dict'])
 

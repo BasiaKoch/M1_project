@@ -1,10 +1,3 @@
-"""
-Hyperparameter Tuning with Optuna
-
-This script performs automated hyperparameter tuning for the fully connected
-neural network using Optuna. It optimizes 5 key hyperparameters to find the
-best configuration for the digit classification task.
-"""
 
 import torch
 import torch.nn as nn
@@ -50,18 +43,7 @@ def build_model_from_trial(trial, input_size=784, output_size=10):
     return model
 
 
-def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=False):
-    """
-    Optuna objective function to optimize.
-    Args:
-        trial: Optuna trial object
-        train_loader: DataLoader for training data
-        val_loader: DataLoader for validation data
-        device: Device to train on (cpu or cuda)
-        num_epochs: Number of epochs to train (default: 10)
-    Returns:
-        float: Validation accuracy to maximize
-    """
+def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=False): #optuna objective funciton to normalize 
     model = build_model_from_trial(trial).to(device) #building model from trial
     learning_rate = trial.suggest_float('learning_rate', 1e-5, 1e-2, log=True) #
 
@@ -121,18 +103,7 @@ def objective(trial, train_loader, val_loader, device, num_epochs=10, verbose=Fa
     return best_val_accuracy
 
 
-def run_hyperparameter_tuning(n_trials=20, num_epochs=10, batch_size=128):
-    """
-    Run hyperparameter tuning using Optuna.
-
-    Args:
-        n_trials: Number of trials to run (default: 20)
-        num_epochs: Number of epochs per trial (default: 10)
-        batch_size: Batch size for training (default: 128)
-
-    Returns:
-        study: Optuna study object with results
-    """
+def run_hyperparameter_tuning(n_trials=20, num_epochs=10, batch_size=128): #hyperparameter tuning with optuna 
     # Set random seed for reproducibility
     set_seed(42)
 
@@ -191,15 +162,8 @@ def run_hyperparameter_tuning(n_trials=20, num_epochs=10, batch_size=128):
     return study
 
 
-def save_best_model(study, device, batch_size=128):
-    """
-    Train and save the best model found by hyperparameter tuning.
+def save_best_model(study, device, batch_size=128): #save the best hyperparameter configuration 
 
-    Args:
-        study: Optuna study object with results
-        device: Device to train on
-        batch_size: Batch size for training
-    """
     print("\n" + "=" * 80)
     print("Training final model with best hyperparameters...")
     print("=" * 80)

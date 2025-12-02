@@ -43,18 +43,8 @@ def evaluate_model(model, data_loader, device):
     return accuracy, predictions, true_labels
 
 
-def get_embeddings(model, data_loader, device):
-    """
-    Extract embeddings from the model.
-
-    Args:
-        model (nn.Module): Embedding network
-        data_loader (DataLoader): Data loader
-        device: Device to use
-
-    Returns:
-        tuple: (embeddings, labels) as numpy arrays
-    """
+def get_embeddings(model, data_loader, device): #extract embeddings from the model
+   
     model.eval()
     embeddings = []
     labels = []
@@ -90,14 +80,7 @@ def compute_confusion_matrix(predictions, true_labels, class_names=None):
 
 
 def print_classification_report(predictions, true_labels, class_names=None):
-    """
-    Print classification report with precision, recall, and F1-score.
-
-    Args:
-        predictions (array): Model predictions
-        true_labels (array): Ground truth labels
-        class_names (list): Optional class names
-    """
+   
     if class_names is None:
         class_names = [str(i) for i in range(10)]
 

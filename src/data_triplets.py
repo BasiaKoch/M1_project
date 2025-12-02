@@ -3,10 +3,7 @@ from torch.utils.data import Dataset
 import numpy as np
 
 class TripletDataset(Dataset):
-    """
-    Creates triplets (anchor, positive, negative) from a labeled dataset.
-    """
-
+    #Creates triplets (anchor, positive, negative) from a labeled dataset.
     def __init__(self, images, labels):
         """
         images: numpy array or torch tensor, shape [N, 28, 28]
@@ -39,7 +36,7 @@ class TripletDataset(Dataset):
         while pos_idx == idx:
             pos_idx = np.random.choice(self.label_to_indices[anchor_label])
 
-        positive = self.images[pos_idx]
+        positive = self.images[pos_idx]   
 
         # Negative sample (different label)
         neg_label = anchor_label

@@ -1,5 +1,3 @@
-# src/data_cifar_raw.py
-
 import numpy as np
 import pickle
 import os
@@ -21,12 +19,6 @@ def load_cifar10_batch(path):
 
 
 def load_cifar10_from_raw(root="cifar_data/cifar-10-batches-py"):
-    """
-    Load CIFAR-10 from the raw Python batch files located in:
-        cifar_data/cifar-10-batches-py/
-    Returns:
-        X_train, y_train, X_test, y_test
-    """
 
     xs = []
     ys = []
