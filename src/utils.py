@@ -4,6 +4,20 @@ from torch.utils.data import Dataset, DataLoader, TensorDataset
 
 
 def load_handwritten_dataset(train_path, test_path):
+    """
+    Load handwritten digit dataset from .npz files.
+
+    Args:
+        train_path (str): Path to training data .npz file
+        test_path (str): Path to test data .npz file
+
+    Returns:
+        tuple: (X_train, y_train, X_test, y_test) where:
+            - X_train: Training images array
+            - y_train: Training labels array
+            - X_test: Test images array
+            - y_test: Test labels array
+    """
     data_train = np.load(train_path)
     X_train, y_train = data_train['images'], data_train['label']
 
@@ -14,7 +28,23 @@ def load_handwritten_dataset(train_path, test_path):
 
 
 def normalize_images(images, mean=None, std=None):
-   
+    """
+    Normalize images using z-score normalization.
+
+    Transforms images to have approximately zero mean and unit variance.
+    If mean and std are not provided, they are computed from the input images.
+
+    Args:
+        images (np.ndarray): Input images to normalize
+        mean (float, optional): Mean value for normalization. If None, computed from images
+        std (float, optional): Standard deviation for normalization. If None, computed from images
+
+    Returns:
+        tuple: (normalized_images, mean, std) where:
+            - normalized_images: Normalized image array
+            - mean: Mean value used for normalization
+            - std: Standard deviation used for normalization
+    """
     if mean is None:
         mean = images.mean()
     if std is None:
@@ -34,7 +64,26 @@ def create_data_loaders(
     shuffle: bool = True,
     seed: int | None = None,
 ):
-   
+    """
+    Create PyTorch DataLoaders for training and test datasets.
+
+    Converts numpy arrays to PyTorch tensors and wraps them in DataLoader objects
+    for efficient batch processing during training.
+
+    Args:
+        X_train (np.ndarray): Training images
+        y_train (np.ndarray): Training labels
+        X_test (np.ndarray): Test images
+        y_test (np.ndarray): Test labels
+        batch_size (int, optional): Number of samples per batch. Default: 64
+        shuffle (bool, optional): Whether to shuffle training data. Default: True
+        seed (int, optional): Random seed for reproducible shuffling. Default: None
+
+    Returns:
+        tuple: (train_loader, test_loader) where:
+            - train_loader: DataLoader for training data
+            - test_loader: DataLoader for test data
+    """
     # Convert to tensors
     X_train_tensor = torch.FloatTensor(X_train)
     y_train_tensor = torch.LongTensor(y_train)
@@ -69,7 +118,19 @@ def create_data_loaders(
 
 
 def save_model(model, path, optimizer=None, epoch=None, metadata=None):
-   
+    """
+    Save model checkpoint to disk.
+
+    Saves model state dict and optionally optimizer state, epoch number,
+    and additional metadata to a file.
+
+    Args:
+        model (nn.Module): PyTorch model to save
+        path (str): File path where model will be saved
+        optimizer (torch.optim.Optimizer, optional): Optimizer to save. Default: None
+        epoch (int, optional): Current epoch number. Default: None
+        metadata (dict, optional): Additional metadata to save. Default: None
+    """
     save_dict = {
         'model_state_dict': model.state_dict(),
     }
@@ -88,6 +149,20 @@ def save_model(model, path, optimizer=None, epoch=None, metadata=None):
 
 
 def load_model(model, path, optimizer=None, device='cpu'):
+    """
+    Load model checkpoint from disk.
+
+    Loads model state dict and optionally optimizer state from a saved checkpoint file.
+
+    Args:
+        model (nn.Module): PyTorch model to load weights into
+        path (str): File path to load checkpoint from
+        optimizer (torch.optim.Optimizer, optional): Optimizer to load state into. Default: None
+        device (str, optional): Device to map tensors to. Default: 'cpu'
+
+    Returns:
+        dict: Checkpoint dictionary containing model state and any saved metadata
+    """
     checkpoint = torch.load(path, map_location=device)
     model.load_state_dict(checkpoint['model_state_dict'])
 

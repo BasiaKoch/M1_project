@@ -1,31 +1,35 @@
 # Core dependencies for M1 Coursework
 # Python version: 3.8+
+# Exact versions specified for reproducibility
 
 # Deep Learning
-torch>=2.0.0
-torchvision>=0.15.0
+torch==2.1.0
+torchvision==0.16.0
 
 # Data manipulation and numerical computing
-numpy>=1.24.0
-pandas>=2.0.0
+numpy==1.24.3
+pandas==2.0.3
 
 # Visualization
-matplotlib>=3.7.0
-seaborn>=0.12.0
+matplotlib==3.7.2
+seaborn==0.12.2
 
 # Machine Learning utilities
-scikit-learn>=1.3.0
+scikit-learn==1.3.0
 
 # Jupyter
-jupyter>=1.0.0
-ipykernel>=6.25.0
-notebook>=7.0.0
+jupyter==1.0.0
+ipykernel==6.25.1
+notebook==7.0.2
 
 # Progress bars
-tqdm>=4.65.0
+tqdm==4.66.1
 
 # Hyperparameter optimization
-optuna>=3.0.0
+optuna==3.3.0
 
-# For reproducibility
-# Specify exact versions after finalizing the environment
+# Installation instructions:
+# pip install -r requirements.txt
+#
+# For GPU support (CUDA 11.8), replace torch line with:
+# torch==2.1.0+cu118 --extra-index-url https://download.pytorch.org/whl/cu118

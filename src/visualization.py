@@ -71,6 +71,10 @@ def plot_confusion_matrix(cm, class_names=None, save_path=None):
     plt.show()
 
 
+
+
+
+
 def plot_embeddings_2d(embeddings, labels, title="2D Embeddings", save_path=None):
     """
     Plot 2D embeddings colored by class labels.
@@ -101,6 +105,11 @@ def plot_embeddings_2d(embeddings, labels, title="2D Embeddings", save_path=None
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
 
     plt.show()
+
+
+
+
+
 
 
 def plot_sample_images(images, labels, predictions=None, n_samples=10, save_path=None):
@@ -137,3 +146,62 @@ def plot_sample_images(images, labels, predictions=None, n_samples=10, save_path
         plt.savefig(save_path, dpi=300, bbox_inches='tight')
 
     plt.show()
+
+
+# -----------------------------------
+
+
+
+
+def plot_triplet_diagnostics(d_ap, d_an, individual_losses, alpha=1.0):
+    """Visualizes triplet loss diagnostics."""
+    
+    import numpy as np
+    import matplotlib.pyplot as plt
+
+    # Detach tensors for NumPy conversion
+    d_ap_np = d_ap.detach().cpu().numpy()
+    d_an_np = d_an.detach().cpu().numpy()
+    losses_np = individual_losses.detach().cpu().numpy()
+
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4))
+
+    # Plot 1: Loss distribution
+    axes[0].hist(losses_np, bins=30, alpha=0.7, color='steelblue', edgecolor='black')
+    axes[0].axvline(0, color='red', linestyle='--', linewidth=2)
+    axes[0].axvline(losses_np.mean(), color='green', linestyle='--', linewidth=2)
+    axes[0].set_title("Distribution of Individual Triplet Losses")
+    axes[0].grid(alpha=0.3)
+
+    # Plot 2: d(a,p) vs d(a,n)
+    axes[1].scatter(d_ap_np, d_an_np, alpha=0.5, s=15, c='steelblue')
+    max_val = max(d_ap_np.max(), d_an_np.max())
+    x_line = np.linspace(0, max_val, 100)
+    y_line = x_line + alpha
+    axes[1].plot(x_line, y_line, 'r--', linewidth=2)
+    axes[1].set_xlabel("d(a,p)")
+    axes[1].set_ylabel("d(a,n)")
+    axes[1].set_title("Triplet Distances")
+    axes[1].grid(alpha=0.3)
+    axes[1].set_aspect('equal')
+
+    # Plot 3: Histogram of d(a,p) vs d(a,n)
+    axes[2].hist(d_ap_np, bins=30, alpha=0.6, label="d(a,p)", color='green')
+    axes[2].hist(d_an_np, bins=30, alpha=0.6, label="d(a,n)", color='red')
+    axes[2].axvline(d_ap_np.mean(), color='green', linestyle='--', linewidth=2)
+    axes[2].axvline(d_an_np.mean(), color='red', linestyle='--', linewidth=2)
+    axes[2].set_title("Distance Distributions")
+    axes[2].legend()
+    axes[2].grid(alpha=0.3)
+
+    plt.tight_layout()
+    plt.show()
+
+    print("\nSummary Statistics:")
+    print(f"  Mean d(a,p): {d_ap_np.mean():.4f}")
+    print(f"  Mean d(a,n): {d_an_np.mean():.4f}")
+    print(f"  Mean loss  : {losses_np.mean():.4f}")
+    print(f"  Margin α   : {alpha}")
+
+
+

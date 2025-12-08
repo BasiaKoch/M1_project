@@ -19,7 +19,23 @@ def load_cifar10_batch(path):
 
 
 def load_cifar10_from_raw(root="cifar_data/cifar-10-batches-py"):
+    """
+    Load the complete CIFAR-10 dataset from raw batch files.
 
+    Loads all 5 training batches and 1 test batch from the CIFAR-10 dataset,
+    normalizes pixel values to [0, 1], and returns as numpy arrays.
+
+    Args:
+        root (str): Path to directory containing CIFAR-10 batch files.
+                   Default: "cifar_data/cifar-10-batches-py"
+
+    Returns:
+        tuple: (X_train, y_train, X_test, y_test) where:
+            - X_train: Training images, shape (50000, 32, 32, 3), float32 in [0, 1]
+            - y_train: Training labels, shape (50000,), int64
+            - X_test: Test images, shape (10000, 32, 32, 3), float32 in [0, 1]
+            - y_test: Test labels, shape (10000,), int64
+    """
     xs = []
     ys = []
 

@@ -3,11 +3,21 @@ from torch.utils.data import Dataset
 import numpy as np
 
 class TripletDataset(Dataset):
-    #Creates triplets (anchor, positive, negative) from a labeled dataset.
+    """
+    PyTorch Dataset for generating triplets (anchor, positive, negative).
+
+    Creates triplets from a labeled dataset for triplet loss training. Each item
+    returns an anchor image, a positive image (same class), and a negative image
+    (different class).
+    """
+
     def __init__(self, images, labels):
         """
-        images: numpy array or torch tensor, shape [N, 28, 28]
-        labels: numpy array or tensor of shape [N]
+        Initialize TripletDataset.
+
+        Args:
+            images (np.ndarray or torch.Tensor): Images array, shape [N, ...]
+            labels (np.ndarray or torch.Tensor): Labels array, shape [N]
         """
         self.images = torch.FloatTensor(images)
         self.labels = torch.LongTensor(labels)
@@ -28,6 +38,18 @@ class TripletDataset(Dataset):
         return len(self.images)
 
     def __getitem__(self, idx):
+        """
+        Get a triplet (anchor, positive, negative) for the given index.
+
+        Args:
+            idx (int): Index of the anchor image
+
+        Returns:
+            tuple: (anchor, positive, negative) where:
+                - anchor: Image at index idx
+                - positive: Random image with same label as anchor (different index)
+                - negative: Random image with different label than anchor
+        """
         anchor = self.images[idx]
         anchor_label = int(self.labels[idx].item())
 
@@ -36,7 +58,7 @@ class TripletDataset(Dataset):
         while pos_idx == idx:
             pos_idx = np.random.choice(self.label_to_indices[anchor_label])
 
-        positive = self.images[pos_idx]   
+        positive = self.images[pos_idx]
 
         # Negative sample (different label)
         neg_label = anchor_label
