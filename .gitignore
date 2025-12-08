@@ -28,7 +28,7 @@ wheels/
 */.ipynb_checkpoints/*
 
 # PyTorch
-*.pth
+
 *.pt
 *.ckpt
 
